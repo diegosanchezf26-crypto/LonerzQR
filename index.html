@@ -235,6 +235,7 @@
           <option value="web">Página web</option>
           <option value="whatsapp">WhatsApp</option>
           <option value="instagram">Instagram</option>
+          <option value="facebook">Facebook</option>
           <option value="tiktok">TikTok</option>
         </select>
       </div>
@@ -891,6 +892,17 @@
         const url = `https://wa.me/${num}` + (msg ? `?text=${encodeURIComponent(msg)}` : '');
         return url.length > 2000 ? { error: "El mensaje es demasiado largo" } : { url };
       }
+      if (type === 'facebook') {
+        // Acepta el usuario de la página o el enlace copiado desde Facebook
+        const raw = String(v.user || '').trim();
+        if (!raw) return { url: '' };
+        if (/^(https?:\/\/)?((www|m|web)\.)?(facebook\.com|fb\.com|fb\.me)\/\S+$/i.test(raw)) {
+          return { url: /^https?:\/\//i.test(raw) ? raw : 'https://' + raw };
+        }
+        const page = raw.replace(/^@/, '');
+        if (!/^[A-Za-z0-9.]+$/.test(page)) return { error: "Escribe el usuario o pega el enlace de Facebook" };
+        return { url: `https://www.facebook.com/${page}` };
+      }
       if (type === 'instagram' || type === 'tiktok') {
         const user = String(v.user || '').trim().replace(/^@/, '');
         if (!user) return { url: '' };
@@ -920,6 +932,11 @@
           return { type: 'whatsapp', iso: hit[0], number: m[1].slice(hit[1].length), message: decodeURIComponent(m[2] || '') };
         } catch (e) { return web; }
       }
+      m = /^https?:\/\/(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com|fb\.me)\/\S+$/i.exec(url || '');
+      if (m) {
+        const simple = /^https:\/\/www\.facebook\.com\/([A-Za-z0-9.]+)$/.exec(url);
+        return { type: 'facebook', user: simple ? simple[1] : url };
+      }
       m = /^https:\/\/(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)\/?$/.exec(url || '');
       if (m) return { type: 'instagram', user: m[1] };
       m = /^https:\/\/(?:www\.)?tiktok\.com\/@([A-Za-z0-9._]+)\/?$/.exec(url || '');
@@ -944,7 +961,8 @@
       const type = document.getElementById('edit-type').value;
       document.getElementById('dest-web').classList.toggle('hidden', type !== 'web');
       document.getElementById('dest-whatsapp').classList.toggle('hidden', type !== 'whatsapp');
-      document.getElementById('dest-user').classList.toggle('hidden', type !== 'instagram' && type !== 'tiktok');
+      document.getElementById('dest-user').classList.toggle('hidden', !['instagram', 'facebook', 'tiktok'].includes(type));
+      document.getElementById('edit-user').placeholder = type === 'facebook' ? 'Usuario o enlace de tu página' : '@tunegocio';
       updateDestPreview();
     }
 
